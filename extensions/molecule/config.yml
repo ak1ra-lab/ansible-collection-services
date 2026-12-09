@@ -1,0 +1,58 @@
+---
+# Shared Molecule configuration for every scenario of this collection.
+#
+# Scenarios are flat under extensions/molecule/<name>/ and each one owns its
+# containers.  The sequence destroys stale containers from an interrupted
+# run, creates the scenario's own set, prepares/converges/verifies, runs the
+# role teardown, verifies the teardown, and destroys the containers again.
+#
+# Container names are built in inventory/hosts.yml from the scenario name
+# plus a hash of the project directory, so scenarios in one checkout and
+# parallel checkouts on one host cannot collide.
+#
+# The collection under test is installed by ansible-compat's prerun, and the
+# test-only collections by the dependency action from tests/requirements.yml.
+# A project-local `.ansible/collections` overlay is only needed when developing
+# against an unpublished sibling collection, such as a local general checkout.
+
+ansible:
+  executor:
+    backend: ansible-playbook
+    args:
+      ansible_playbook:
+        - --inventory=${MOLECULE_PROJECT_DIRECTORY}/extensions/molecule/inventory/
+  cfg:
+    defaults:
+      host_key_checking: false
+      retry_files_enabled: false
+  env:
+    ANSIBLE_FORCE_COLOR: "true"
+  playbooks:
+    # Every scenario shares the container lifecycle implementation, but the
+    # inventory gives each scenario its own uniquely named containers.
+    create: ../shared/create.yml
+    destroy: ../shared/destroy.yml
+
+dependency:
+  name: galaxy
+  options:
+    requirements-file: ${MOLECULE_PROJECT_DIRECTORY}/tests/requirements.yml
+    # There are no scenario role dependencies; point the role dependency
+    # action at an empty file so it does not warn about a missing one.
+    role-file: ${MOLECULE_PROJECT_DIRECTORY}/extensions/molecule/shared/roles-requirements.yml
+
+scenario:
+  test_sequence:
+    - dependency
+    # Remove leftovers from a failed run before creating the scenario's own
+    # containers.  The destroy play only touches localhost.
+    - destroy
+    - syntax
+    - create
+    - prepare
+    - converge
+    - idempotence
+    - verify
+    - cleanup
+    - verify absent-verify.yml
+    - destroy

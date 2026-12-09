@@ -1,0 +1,17 @@
+---
+# Shared preparation for every component scenario.
+#
+# The ak1ra-lab/docker-systemd images ship an apt index from their build
+# time; it goes stale as the distributions publish new package versions, and
+# the roles' package installs then fail with 404s.  Every container scenario
+# refreshes the index once during preparation.
+
+- name: "Prepare the shared containers"
+  hosts: test_resources
+  gather_facts: true
+  become: false
+  tasks:
+    - name: "Refresh the apt index"
+      ansible.builtin.apt:
+        update_cache: true
+        cache_valid_time: 3600

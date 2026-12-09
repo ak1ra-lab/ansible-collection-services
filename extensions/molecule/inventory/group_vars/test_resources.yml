@@ -1,0 +1,23 @@
+---
+# Shared settings for the test_resources group; per-host images and container
+# names live in hosts.yml.
+#
+# The container runtime is selectable through the environment so the same
+# scenarios run unchanged on Podman (default) or on a Docker daemon:
+#
+#   MOLECULE_CONTAINER_RUNTIME=docker just molecule-test
+#
+# Docker needs the community.docker collection (tests/requirements.yml)
+# and its Python SDK on the control node.  Both runtimes run the containers
+# privileged so systemd services and hardening directives work inside them.
+
+_molecule_container_runtime: "{{ lookup('ansible.builtin.env', 'MOLECULE_CONTAINER_RUNTIME') | default('podman', true) }}"
+
+ansible_connection: >-
+  {{ 'community.docker.docker'
+     if _molecule_container_runtime == 'docker'
+     else 'containers.podman.podman' }}
+
+container_command: /sbin/init
+container_systemd: always
+container_privileged: true

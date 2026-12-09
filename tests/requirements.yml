@@ -1,0 +1,10 @@
+---
+# Test-only collections shared by ansible-lint and the tox-ansible
+# unit/integration/molecule environments. The collection under test and its
+# runtime dependencies, including ak1ra_lab.general, stay in galaxy.yml and
+# are resolved by ansible-compat/ade.
+collections:
+  - name: containers.podman
+    version: ">=1.16.0"
+  - name: community.docker
+    version: ">=4.0.0"
