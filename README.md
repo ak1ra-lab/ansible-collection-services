@@ -16,10 +16,14 @@ as an input by the consumer playbook (for example via `ak1ra_lab.certificate`).
 
 ## Roles
 
-Roles will be added under `roles/`. The role argument specs
-(`roles/<role>/meta/argument_specs.yml`) are the canonical variable reference
-and are rendered in the generated role reference. Role READMEs keep purpose,
-requirements, deployed artifacts, examples, and teardown notes.
+| Role | Description |
+| --- | --- |
+| [`syncplay_server`](roles/syncplay_server/README.md) | Deploy a hardened Syncplay server in a Python virtual environment with systemd `LoadCredential=` TLS support and an optional standalone renewal hook. |
+
+The role argument specs (`roles/<role>/meta/argument_specs.yml`) are the
+canonical variable reference and are rendered in the generated role reference.
+Role READMEs keep purpose, requirements, deployed artifacts, examples, and
+teardown notes.
 
 ## Requirements
 

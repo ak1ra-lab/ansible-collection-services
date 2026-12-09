@@ -1,0 +1,13 @@
+---
+- name: "syncplay_server daemon-reload"
+  ansible.builtin.systemd_service:
+    daemon_reload: true
+
+- name: "syncplay_server restart"
+  when:
+    - syncplay_server_state == 'present'
+    - syncplay_server_service_state == 'started'
+  ansible.builtin.systemd_service:
+    name: "{{ syncplay_server_service_name }}.service"
+    daemon_reload: true
+    state: restarted

@@ -1,0 +1,25 @@
+---
+# syncplay_server scenario - tear down the role deployment and test PKI.
+
+- name: "Remove Syncplay server deployment and test fixtures"
+  hosts: test_resources
+  gather_facts: false
+  become: false
+  ignore_unreachable: true
+  tasks:
+    - name: "Remove Syncplay server through the role"
+      ansible.builtin.include_role:
+        name: ak1ra_lab.services.syncplay_server
+      vars:
+        syncplay_server_state: absent
+        syncplay_server_tls_renewal_hook_path: /tmp/molecule-syncplay-hooks/syncplay-server-restart.sh
+
+    - name: "Remove test TLS and hook directories"
+      ansible.builtin.file:
+        path: "{{ _cleanup_path }}"
+        state: absent
+      loop:
+        - /tmp/molecule-syncplay-tls
+        - /tmp/molecule-syncplay-hooks
+      loop_control:
+        loop_var: _cleanup_path

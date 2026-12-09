@@ -1,0 +1,33 @@
+---
+# syncplay_server scenario - assert teardown removed the systemd unit, secrets
+# file, renewal hook, and virtual environment.
+
+- name: "Verify syncplay_server teardown"
+  hosts: test_resources
+  gather_facts: false
+  become: false
+  tasks:
+    - name: "Inspect removed deployment paths"
+      ansible.builtin.stat:
+        path: "{{ _removed_path }}"
+        follow: false
+      loop:
+        - /etc/systemd/system/syncplay-server.service
+        - /etc/default/syncplay-server-secrets
+        - /tmp/molecule-syncplay-hooks/syncplay-server-restart.sh
+        - /opt/syncplay-server/venv
+        - /opt/syncplay-server/.pyproject_install.json
+      loop_control:
+        loop_var: _removed_path
+      register: _syncplay_removed_stats
+
+    - name: "Assert all managed deployment paths are gone"
+      ansible.builtin.assert:
+        that:
+          - not _stat_item.stat.exists
+        fail_msg: "{{ _stat_item._removed_path }} must be removed"
+        quiet: true
+      loop: "{{ _syncplay_removed_stats.results }}"
+      loop_control:
+        loop_var: _stat_item
+        label: "{{ _stat_item._removed_path }}"

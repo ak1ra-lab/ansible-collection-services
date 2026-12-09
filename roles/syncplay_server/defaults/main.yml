@@ -1,0 +1,93 @@
+---
+# str: desired state of the Syncplay server deployment ("present" | "absent")
+syncplay_server_state: present
+
+# str: upstream Syncplay release version (without leading "v") used to build
+#      the default GitHub release tarball URL
+syncplay_server_version: "1.7.6"
+
+# str: direct archive or wheel URL passed to ak1ra_lab.general.pyproject_install.
+#      Override to use a mirror, local file:// archive, or pinned #sha256= fragment.
+syncplay_server_archive_url: "https://github.com/Syncplay/syncplay/archive/refs/tags/v{{ syncplay_server_version }}.tar.gz"
+
+# list[str]: server-only Python runtime dependencies installed into the venv
+#            before Syncplay itself (which is installed with --no-deps to avoid
+#            pulling in GUI/Qt packages from upstream setup.py)
+syncplay_server_python_dependencies:
+  - certifi
+  - pem
+  - twisted[tls]
+
+# str: virtual environment path on the managed host (kept outside /var/lib/syncplay-server
+#      so systemd StateDirectory=syncplay-server stays isolated)
+syncplay_server_venv_dir: /opt/syncplay-server/venv
+
+# bool: remove and rebuild the virtual environment on present
+syncplay_server_venv_force: false
+
+# str: Python interpreter used to create the virtual environment
+syncplay_server_python_interpreter: >-
+  {{
+    ansible_python_interpreter
+    | default(ansible_facts.get('python', {}).get('executable', '/usr/bin/python3'))
+  }}
+
+# str: optional pip index mirror and proxy forwarded to pyproject_install
+syncplay_server_pip_index_url: ""
+syncplay_server_pip_extra_index_urls: []
+syncplay_server_pip_proxy: ""
+syncplay_server_pip_no_proxy: ""
+
+# str: systemd unit name (without .service suffix)
+syncplay_server_service_name: syncplay-server
+
+# bool: enable the systemd service on boot
+syncplay_server_service_enabled: true
+
+# str: desired systemd service state when syncplay_server_state is "present"
+syncplay_server_service_state: started
+
+# int: TCP port Syncplay listens on
+syncplay_server_port: 8999
+
+# str: optional server password and salt (written to a root-only 0600 env file)
+syncplay_server_password: ""
+syncplay_server_salt: ""
+
+# bool: server feature flags
+syncplay_server_isolate_rooms: false
+syncplay_server_disable_ready: false
+syncplay_server_disable_chat: false
+syncplay_server_stats_enabled: false
+syncplay_server_rooms_db_enabled: false
+
+# bool / str: listening interface options
+syncplay_server_ipv4_only: false
+syncplay_server_ipv6_only: false
+syncplay_server_interface_ipv4: ""
+syncplay_server_interface_ipv6: ""
+
+# list[str]: extra command-line arguments appended to syncplay-server
+syncplay_server_extra_args: []
+
+# bool: load TLS certificates into the service via systemd LoadCredential=
+syncplay_server_tls_enabled: false
+
+# str: directory containing cert.pem, privkey.pem, and chain.pem (for example
+#      /etc/letsencrypt/live/syncplay.example.com)
+syncplay_server_tls_dir: ""
+
+# str: individual TLS file paths (default to files inside syncplay_server_tls_dir)
+syncplay_server_tls_cert_path: "{{ syncplay_server_tls_dir ~ '/cert.pem' if syncplay_server_tls_dir | length > 0 else '' }}"
+syncplay_server_tls_key_path: "{{ syncplay_server_tls_dir ~ '/privkey.pem' if syncplay_server_tls_dir | length > 0 else '' }}"
+syncplay_server_tls_chain_path: "{{ syncplay_server_tls_dir ~ '/chain.pem' if syncplay_server_tls_dir | length > 0 else '' }}"
+
+# bool: install a standalone certbot-compatible renewal deploy hook that
+#       restarts the service so systemd reloads LoadCredential=
+syncplay_server_tls_renewal_hook_enabled: false
+
+# str: destination path for the renewal deploy hook script
+syncplay_server_tls_renewal_hook_path: /etc/letsencrypt/renewal-hooks/deploy/syncplay-server-restart.sh
+
+# str: RENEWED_LINEAGE value matched by the renewal hook (empty restarts on any lineage)
+syncplay_server_tls_renewal_lineage: "{{ syncplay_server_tls_dir }}"

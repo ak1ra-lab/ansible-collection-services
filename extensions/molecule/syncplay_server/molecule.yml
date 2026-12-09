@@ -1,0 +1,8 @@
+---
+# syncplay_server scenario - deploy Syncplay v1.7.6 in a venv via
+# ak1ra_lab.general.pyproject_install (url source + --no-deps), enable TLS via
+# systemd LoadCredential= with a multi-certificate chain.pem, verify live
+# STARTTLS validation and the standalone renewal hook, check idempotence, and
+# verify full teardown.
+#
+# Inherits the shared test sequence from extensions/molecule/config.yml.

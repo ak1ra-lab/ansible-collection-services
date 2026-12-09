@@ -1,0 +1,84 @@
+#jinja2: lstrip_blocks: True, trim_blocks: True
+# {{ ansible_managed | default('Ansible managed') }}
+[Unit]
+Description=Server to host Syncplay rooms
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+DynamicUser=true
+{% if _syncplay_server_has_secrets | ansible.builtin.bool %}
+EnvironmentFile={{ _syncplay_server_env_file }}
+{% endif %}
+{% if _syncplay_server_needs_state_dir | ansible.builtin.bool %}
+StateDirectory={{ syncplay_server_service_name }}
+{% endif %}
+{% if syncplay_server_tls_enabled | ansible.builtin.bool %}
+LoadCredential=cert.pem:{{ syncplay_server_tls_cert_path }}
+LoadCredential=privkey.pem:{{ syncplay_server_tls_key_path }}
+LoadCredential=chain.pem:{{ syncplay_server_tls_chain_path }}
+{% endif %}
+{% set _exec_args = [_syncplay_server_bin, '--port', (syncplay_server_port | int | string)] %}
+{% if syncplay_server_tls_enabled | ansible.builtin.bool %}
+{% set _exec_args = _exec_args + ['--tls', '${CREDENTIALS_DIRECTORY}'] %}
+{% endif %}
+{% if syncplay_server_isolate_rooms | ansible.builtin.bool %}
+{% set _exec_args = _exec_args + ['--isolate-rooms'] %}
+{% endif %}
+{% if syncplay_server_disable_ready | ansible.builtin.bool %}
+{% set _exec_args = _exec_args + ['--disable-ready'] %}
+{% endif %}
+{% if syncplay_server_disable_chat | ansible.builtin.bool %}
+{% set _exec_args = _exec_args + ['--disable-chat'] %}
+{% endif %}
+{% if syncplay_server_stats_enabled | ansible.builtin.bool %}
+{% set _exec_args = _exec_args + ['--stats-db-file=/var/lib/' ~ syncplay_server_service_name ~ '/stats.sqlite'] %}
+{% endif %}
+{% if syncplay_server_rooms_db_enabled | ansible.builtin.bool %}
+{% set _exec_args = _exec_args + ['--rooms-db-file=/var/lib/' ~ syncplay_server_service_name ~ '/rooms.db'] %}
+{% endif %}
+{% if syncplay_server_password | length > 0 %}
+{% set _exec_args = _exec_args + ['--password=${SYNCPLAY_PASSWORD}'] %}
+{% endif %}
+{% if syncplay_server_salt | length > 0 %}
+{% set _exec_args = _exec_args + ['--salt=${SYNCPLAY_SALT}'] %}
+{% endif %}
+{% if syncplay_server_ipv4_only | ansible.builtin.bool %}
+{% set _exec_args = _exec_args + ['--ipv4-only'] %}
+{% endif %}
+{% if syncplay_server_ipv6_only | ansible.builtin.bool %}
+{% set _exec_args = _exec_args + ['--ipv6-only'] %}
+{% endif %}
+{% if syncplay_server_interface_ipv4 | length > 0 %}
+{% set _exec_args = _exec_args + ['--interface-ipv4', syncplay_server_interface_ipv4] %}
+{% endif %}
+{% if syncplay_server_interface_ipv6 | length > 0 %}
+{% set _exec_args = _exec_args + ['--interface-ipv6', syncplay_server_interface_ipv6] %}
+{% endif %}
+{% set _exec_args = _exec_args + syncplay_server_extra_args %}
+ExecStart={{ _exec_args | join(' ') }}
+Restart=on-failure
+RestartSec=5s
+
+# Security hardening
+PrivateUsers=true
+ProtectClock=true
+ProtectHome=true
+PrivateDevices=true
+ProtectHostname=true
+ProtectKernelLogs=true
+ProtectKernelModules=true
+ProtectKernelTunables=true
+ProtectProc=noaccess
+LockPersonality=true
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+{% if (syncplay_server_port | int) < 1024 %}
+CapabilityBoundingSet=CAP_NET_BIND_SERVICE
+AmbientCapabilities=CAP_NET_BIND_SERVICE
+{% else %}
+CapabilityBoundingSet=
+{% endif %}
+
+[Install]
+WantedBy=multi-user.target

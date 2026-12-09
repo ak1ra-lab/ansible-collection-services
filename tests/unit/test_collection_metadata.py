@@ -45,6 +45,7 @@ def test_runtime_requires_supported_ansible_core() -> None:
 def test_every_role_requires_supported_ansible_core() -> None:
     roles = sorted(path.parent.parent.name for path in (REPO_ROOT / "roles").glob("*/meta/main.yml"))
 
+    assert roles == ["syncplay_server"]
     for role in roles:
         meta = load_yaml(f"roles/{role}/meta/main.yml")
         assert meta["galaxy_info"]["min_ansible_version"] == "2.19"
@@ -57,6 +58,7 @@ def test_every_role_requires_supported_ansible_core() -> None:
 def test_role_argument_specs_match_defaults() -> None:
     roles = sorted(path.parent.parent.name for path in (REPO_ROOT / "roles").glob("*/meta/argument_specs.yml"))
 
+    assert roles == ["syncplay_server"]
     for role in roles:
         spec_path = REPO_ROOT / f"roles/{role}/meta/argument_specs.yml"
         spec_text = spec_path.read_text(encoding="utf-8")

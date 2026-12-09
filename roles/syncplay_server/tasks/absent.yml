@@ -1,0 +1,57 @@
+---
+- name: "absent | Check whether the Syncplay systemd unit exists"
+  ansible.builtin.stat:
+    path: "{{ _syncplay_server_unit_file }}"
+  register: __syncplay_server_unit_stat
+
+- name: "absent | Stop and disable the Syncplay systemd service"
+  when:
+    - __syncplay_server_unit_stat.stat.exists
+    - not ansible_check_mode
+  ansible.builtin.systemd_service:
+    name: "{{ syncplay_server_service_name }}.service"
+    enabled: false
+    state: stopped
+
+- name: "absent | Remove the Syncplay systemd unit file"
+  ansible.builtin.file:
+    path: "{{ _syncplay_server_unit_file }}"
+    state: absent
+  register: __syncplay_server_unit_removed
+
+- name: "absent | Reload systemd after unit removal"
+  when:
+    - __syncplay_server_unit_removed is ansible.builtin.changed
+    - not ansible_check_mode
+  ansible.builtin.systemd_service:
+    daemon_reload: true
+
+- name: "absent | Remove the Syncplay secrets environment file"
+  ansible.builtin.file:
+    path: "{{ _syncplay_server_env_file }}"
+    state: absent
+
+- name: "absent | Remove a role-managed TLS renewal hook"
+  block:
+    - name: "absent | Inspect the renewal hook path"
+      ansible.builtin.slurp:
+        src: "{{ syncplay_server_tls_renewal_hook_path }}"
+      register: __syncplay_server_absent_hook
+      failed_when: false
+
+    - name: "absent | Delete the role-managed renewal hook"
+      when:
+        - __syncplay_server_absent_hook.content is defined
+        - _syncplay_server_managed_hook_marker in (__syncplay_server_absent_hook.content | ansible.builtin.b64decode)
+      ansible.builtin.file:
+        path: "{{ syncplay_server_tls_renewal_hook_path }}"
+        state: absent
+
+- name: "absent | Remove the Syncplay virtual environment"
+  ansible.builtin.include_role:
+    name: ak1ra_lab.general.pyproject_install
+  vars:
+    pyproject_install_state: absent
+    pyproject_install_package_name: syncplay
+    pyproject_install_venv_dir: "{{ syncplay_server_venv_dir }}"
+    pyproject_install_cli_executables: []

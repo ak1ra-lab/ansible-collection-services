@@ -1,0 +1,20 @@
+#jinja2: lstrip_blocks: True, trim_blocks: True
+#!/bin/sh
+# {{ ansible_managed | default('Ansible managed') }}
+# {{ _syncplay_server_managed_hook_marker }} - do not edit.
+#
+# Restart {{ syncplay_server_service_name }}.service after a certificate renewal
+# so systemd reloads LoadCredential= into the service's credential directory.
+set -eu
+
+{% if _syncplay_server_tls_renewal_lineage_normalized | length > 0 %}
+if [ "${RENEWED_LINEAGE:-}" = {{ _syncplay_server_tls_renewal_lineage_normalized | ansible.builtin.quote }} ]; then
+  if systemctl is-active --quiet {{ (syncplay_server_service_name ~ '.service') | ansible.builtin.quote }}; then
+    systemctl restart {{ (syncplay_server_service_name ~ '.service') | ansible.builtin.quote }}
+  fi
+fi
+{% else %}
+if systemctl is-active --quiet {{ (syncplay_server_service_name ~ '.service') | ansible.builtin.quote }}; then
+  systemctl restart {{ (syncplay_server_service_name ~ '.service') | ansible.builtin.quote }}
+fi
+{% endif %}

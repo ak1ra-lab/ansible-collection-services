@@ -1,0 +1,21 @@
+---
+# syncplay_server scenario - converge the role with TLS via LoadCredential=,
+# password, stats database, and standalone renewal deploy hook.
+
+- name: "Deploy Syncplay server with TLS credentials"
+  hosts: test_resources
+  gather_facts: true
+  become: false
+  tasks:
+    - name: "Apply ak1ra_lab.services.syncplay_server role"
+      ansible.builtin.include_role:
+        name: ak1ra_lab.services.syncplay_server
+      vars:
+        syncplay_server_version: "1.7.6"
+        syncplay_server_password: "molecule-secret-pass"
+        syncplay_server_isolate_rooms: true
+        syncplay_server_stats_enabled: true
+        syncplay_server_tls_enabled: true
+        syncplay_server_tls_dir: /tmp/molecule-syncplay-tls
+        syncplay_server_tls_renewal_hook_enabled: true
+        syncplay_server_tls_renewal_hook_path: /tmp/molecule-syncplay-hooks/syncplay-server-restart.sh

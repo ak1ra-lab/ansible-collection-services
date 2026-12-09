@@ -1,0 +1,123 @@
+---
+# syncplay_server scenario - verify venv isolation (no PySide6), secret file
+# permissions, active systemd service, live STARTTLS verification against the
+# 3-tier test root CA (proving multi-cert chain.pem delivery), and renewal hook.
+
+- name: "Verify the converged syncplay_server deployment"
+  hosts: test_resources
+  gather_facts: false
+  become: false
+  vars:
+    _syncplay_venv: /opt/syncplay-server/venv
+    _syncplay_tls_dir: /tmp/molecule-syncplay-tls
+    _syncplay_hook_path: /tmp/molecule-syncplay-hooks/syncplay-server-restart.sh
+  tasks:
+    - name: "Inspect the secrets environment file"
+      ansible.builtin.stat:
+        path: /etc/default/syncplay-server-secrets
+      register: _syncplay_secrets_stat
+
+    - name: "Assert the secrets environment file is root-only 0600"
+      ansible.builtin.assert:
+        that:
+          - _syncplay_secrets_stat.stat.exists
+          - _syncplay_secrets_stat.stat.mode == '0600'
+        fail_msg: "Expected /etc/default/syncplay-server-secrets to exist with mode 0600"
+        quiet: true
+
+    - name: "Check that GUI packages were not installed into the venv"
+      ansible.builtin.command:
+        argv:
+          - "{{ _syncplay_venv }}/bin/python"
+          - -c
+          - >-
+            import importlib.metadata as m;
+            pkgs = {d.metadata['Name'].lower() for d in m.distributions()};
+            assert 'syncplay' in pkgs, pkgs;
+            assert not any(p.startswith('pyside') for p in pkgs), pkgs;
+            print('ok')
+      changed_when: false
+
+    - name: "Wait for syncplay-server TCP port 8999"
+      ansible.builtin.wait_for:
+        host: 127.0.0.1
+        port: 8999
+        timeout: 30
+
+    - name: "Collect syncplay-server service logs"
+      ansible.builtin.command:
+        argv:
+          - journalctl
+          - -u
+          - syncplay-server.service
+          - --no-pager
+          - -n
+          - "50"
+      changed_when: false
+      register: _syncplay_journal
+
+    - name: "Verify live STARTTLS handshake and multi-certificate chain"
+      ansible.builtin.command:
+        argv:
+          - python3
+          - -c
+          - |
+            import json, socket, ssl, sys
+
+            cafile = sys.argv[1]
+            s = socket.create_connection(("127.0.0.1", 8999), timeout=10)
+            s.sendall(b'{"TLS": {"startTLS": "send"}}\r\n')
+            reply = s.recv(1024).decode("utf-8").strip()
+            data = json.loads(reply)
+            assert data == {"TLS": {"startTLS": "true"}}, reply
+
+            ctx = ssl.create_default_context(cafile=cafile)
+            with ctx.wrap_socket(s, server_hostname="syncplay.test") as ss:
+                if hasattr(ss, "get_unverified_chain"):
+                    chain = ss.get_unverified_chain()
+                    assert len(chain) == 3, f"expected leaf + 2 intermediates, got {len(chain)}"
+                print(ss.version())
+          - "{{ _syncplay_tls_dir }}/root-ca.pem"
+      changed_when: false
+      failed_when: false
+      register: _syncplay_starttls_probe
+
+    - name: "Assert STARTTLS probe succeeded"
+      ansible.builtin.assert:
+        that:
+          - _syncplay_starttls_probe.rc == 0
+        fail_msg: >-
+          STARTTLS probe failed: {{ _syncplay_starttls_probe.stderr }}
+          --- journal ---
+          {{ _syncplay_journal.stdout }}
+        quiet: true
+
+    - name: "Inspect the standalone renewal deploy hook"
+      ansible.builtin.stat:
+        path: "{{ _syncplay_hook_path }}"
+      register: _syncplay_hook_stat
+
+    - name: "Assert the renewal deploy hook is executable"
+      ansible.builtin.assert:
+        that:
+          - _syncplay_hook_stat.stat.exists
+          - _syncplay_hook_stat.stat.executable
+          - _syncplay_hook_stat.stat.mode == '0755'
+        fail_msg: "Expected renewal hook at {{ _syncplay_hook_path }} with mode 0755"
+        quiet: true
+
+    # Trigger the hook as certbot would on renewal and confirm the service
+    # comes back up cleanly.
+    - name: "Run the renewal deploy hook for the configured lineage"
+      ansible.builtin.command:
+        argv:
+          - "{{ _syncplay_hook_path }}"
+      environment:
+        RENEWED_LINEAGE: "{{ _syncplay_tls_dir }}"
+      changed_when: false
+
+    - name: "Wait for syncplay-server after renewal hook restart"
+      ansible.builtin.wait_for:
+        host: 127.0.0.1
+        port: 8999
+        timeout: 30

@@ -1,0 +1,45 @@
+---
+- name: "Validate the service name and port"
+  ansible.builtin.assert:
+    that:
+      - syncplay_server_service_name is ansible.builtin.match('^[a-z0-9][a-z0-9_-]*$')
+      - (syncplay_server_port | int) >= 1
+      - (syncplay_server_port | int) <= 65535
+      - not ((syncplay_server_ipv4_only | ansible.builtin.bool) and (syncplay_server_ipv6_only | ansible.builtin.bool))
+    fail_msg: >-
+      syncplay_server_service_name must be a valid unit basename, syncplay_server_port
+      must be between 1 and 65535, and ipv4_only/ipv6_only are mutually exclusive.
+    quiet: true
+
+- name: "Validate TLS paths when TLS is enabled"
+  when:
+    - syncplay_server_state == 'present'
+    - syncplay_server_tls_enabled | ansible.builtin.bool
+  ansible.builtin.assert:
+    that:
+      - syncplay_server_tls_cert_path is ansible.builtin.match('^/+[^/]')
+      - syncplay_server_tls_key_path is ansible.builtin.match('^/+[^/]')
+      - syncplay_server_tls_chain_path is ansible.builtin.match('^/+[^/]')
+    fail_msg: >-
+      When syncplay_server_tls_enabled is true, set syncplay_server_tls_dir or
+      explicit absolute paths for syncplay_server_tls_cert_path,
+      syncplay_server_tls_key_path, and syncplay_server_tls_chain_path.
+    quiet: true
+
+- name: "Validate the renewal hook path when enabled"
+  when:
+    - syncplay_server_state == 'present'
+    - syncplay_server_tls_renewal_hook_enabled | ansible.builtin.bool
+  ansible.builtin.assert:
+    that:
+      - syncplay_server_tls_renewal_hook_path is ansible.builtin.match('^/+[^/]')
+    fail_msg: "syncplay_server_tls_renewal_hook_path must be an absolute file path."
+    quiet: true
+
+- name: "Deploy Syncplay server"
+  when: syncplay_server_state == 'present'
+  ansible.builtin.include_tasks: present.yml
+
+- name: "Remove Syncplay server"
+  when: syncplay_server_state == 'absent'
+  ansible.builtin.include_tasks: absent.yml

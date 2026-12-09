@@ -1,0 +1,108 @@
+---
+# syncplay_server scenario - shared container preparation plus a 3-tier test
+# PKI (root -> cross -> issuing -> leaf) so chain.pem contains two CA
+# certificates, exercising Syncplay's multi-certificate chain loading.
+
+- name: "Run the shared container preparation"
+  ansible.builtin.import_playbook: ../shared/prepare.yml
+
+- name: "Generate multi-certificate test TLS material on managed nodes"
+  hosts: test_resources
+  gather_facts: false
+  become: false
+  vars:
+    _syncplay_tls_dir: /tmp/molecule-syncplay-tls
+  tasks:
+    # Container runtimes mount /run with private propagation; systemd's
+    # (sd-mkdcreds) helper needs /run to be shared so LoadCredential= mounts
+    # propagate into the service namespace, matching a booted host.
+    - name: "Ensure /run has shared mount propagation for systemd LoadCredential="
+      ansible.builtin.command:
+        argv:
+          - mount
+          - --make-shared
+          - /run
+      changed_when: false
+
+    - name: "Install openssl for test PKI generation"
+      ansible.builtin.apt:
+        name: openssl
+        state: present
+
+    - name: "Recreate the test TLS directory"
+      ansible.builtin.file:
+        path: "{{ _syncplay_tls_dir }}"
+        state: "{{ _dir_state }}"
+        mode: "0755"
+      loop:
+        - absent
+        - directory
+      loop_control:
+        loop_var: _dir_state
+
+    # Generate root -> cross -> issuing -> leaf with OpenSSL; chain.pem holds
+    # issuing + cross so clients trusting only root-ca.pem require both.
+    - name: "Generate 3-tier test PKI certificates"
+      ansible.builtin.command:
+        argv:
+          - python3
+          - -c
+          - |
+            import pathlib, subprocess, sys
+
+            d = pathlib.Path(sys.argv[1])
+
+            def run(*args):
+                subprocess.check_call(args, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+            ca_ext = d / "ca.ext"
+            ca_ext.write_text("basicConstraints=critical,CA:TRUE\nkeyUsage=critical,keyCertSign,cRLSign\n", encoding="utf-8")
+
+            leaf_ext = d / "leaf.ext"
+            leaf_ext.write_text(
+                "basicConstraints=critical,CA:FALSE\n"
+                "keyUsage=critical,digitalSignature,keyEncipherment\n"
+                "extendedKeyUsage=serverAuth\n"
+                "subjectAltName=DNS:syncplay.test,IP:127.0.0.1\n",
+                encoding="utf-8",
+            )
+
+            # 1. Root CA
+            run("openssl", "req", "-x509", "-newkey", "ec", "-pkeyopt", "ec_paramgen_curve:P-256",
+                "-nodes", "-keyout", str(d / "root-ca.key"), "-out", str(d / "root-ca.pem"),
+                "-days", "7", "-subj", "/CN=Molecule Root CA", "-addext", "basicConstraints=critical,CA:TRUE",
+                "-addext", "keyUsage=critical,keyCertSign,cRLSign")
+
+            # 2. Cross/Intermediate CA 1 signed by Root CA
+            run("openssl", "req", "-new", "-newkey", "ec", "-pkeyopt", "ec_paramgen_curve:P-256",
+                "-nodes", "-keyout", str(d / "cross-ca.key"), "-out", str(d / "cross-ca.csr"),
+                "-subj", "/CN=Molecule Cross CA")
+            run("openssl", "x509", "-req", "-in", str(d / "cross-ca.csr"),
+                "-CA", str(d / "root-ca.pem"), "-CAkey", str(d / "root-ca.key"), "-CAcreateserial",
+                "-out", str(d / "cross-ca.pem"), "-days", "7", "-extfile", str(ca_ext))
+
+            # 3. Issuing CA 2 signed by Cross CA
+            run("openssl", "req", "-new", "-newkey", "ec", "-pkeyopt", "ec_paramgen_curve:P-256",
+                "-nodes", "-keyout", str(d / "issuing-ca.key"), "-out", str(d / "issuing-ca.csr"),
+                "-subj", "/CN=Molecule Issuing CA")
+            run("openssl", "x509", "-req", "-in", str(d / "issuing-ca.csr"),
+                "-CA", str(d / "cross-ca.pem"), "-CAkey", str(d / "cross-ca.key"), "-CAcreateserial",
+                "-out", str(d / "issuing-ca.pem"), "-days", "7", "-extfile", str(ca_ext))
+
+            # 4. Leaf cert signed by Issuing CA
+            run("openssl", "req", "-new", "-newkey", "ec", "-pkeyopt", "ec_paramgen_curve:P-256",
+                "-nodes", "-keyout", str(d / "privkey.pem"), "-out", str(d / "leaf.csr"),
+                "-subj", "/CN=syncplay.test")
+            run("openssl", "x509", "-req", "-in", str(d / "leaf.csr"),
+                "-CA", str(d / "issuing-ca.pem"), "-CAkey", str(d / "issuing-ca.key"), "-CAcreateserial",
+                "-out", str(d / "cert.pem"), "-days", "7", "-extfile", str(leaf_ext))
+
+            # chain.pem contains issuing + cross (2 certificates)
+            (d / "chain.pem").write_text(
+                (d / "issuing-ca.pem").read_text(encoding="utf-8")
+                + (d / "cross-ca.pem").read_text(encoding="utf-8"),
+                encoding="utf-8",
+            )
+            (d / "privkey.pem").chmod(0o600)
+          - "{{ _syncplay_tls_dir }}"
+      changed_when: true

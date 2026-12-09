@@ -1,0 +1,19 @@
+---
+galaxy_info:
+  role_name: syncplay_server
+  author: ak1ra
+  description: Deploy a hardened Syncplay server in a Python virtual environment with systemd LoadCredential TLS support.
+  license: GPL-3.0-or-later
+  min_ansible_version: "2.19"
+  platforms:
+    - name: Debian
+      versions:
+        - trixie
+        - bookworm
+  galaxy_tags:
+    - syncplay
+    - media
+    - systemd
+    - tls
+
+dependencies: []

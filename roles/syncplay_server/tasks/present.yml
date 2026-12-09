@@ -1,0 +1,141 @@
+---
+- name: "present | Record installed Syncplay direct URL metadata before install"
+  ansible.builtin.command:
+    argv:
+      - "{{ _syncplay_server_venv_path }}/bin/python"
+      - -c
+      - >-
+        import importlib.metadata as m;
+        d = m.distribution("syncplay");
+        print(d.version, (d.read_text("direct_url.json") or "").strip())
+  register: __syncplay_server_before
+  changed_when: false
+  failed_when: false
+  check_mode: false
+
+- name: "present | Install Syncplay server runtime into the virtual environment"
+  ansible.builtin.include_role:
+    name: ak1ra_lab.general.pyproject_install
+  vars:
+    pyproject_install_state: present
+    pyproject_install_source: url
+    pyproject_install_package_name: syncplay
+    pyproject_install_url: "{{ syncplay_server_archive_url }}"
+    pyproject_install_additional_packages: "{{ syncplay_server_python_dependencies }}"
+    pyproject_install_no_deps: true
+    pyproject_install_venv_dir: "{{ syncplay_server_venv_dir }}"
+    pyproject_install_venv_force: "{{ syncplay_server_venv_force }}"
+    pyproject_install_python_interpreter: "{{ syncplay_server_python_interpreter }}"
+    pyproject_install_cli_executables: []
+    pyproject_install_pip_index_url: "{{ syncplay_server_pip_index_url }}"
+    pyproject_install_pip_extra_index_urls: "{{ syncplay_server_pip_extra_index_urls }}"
+    pyproject_install_pip_proxy: "{{ syncplay_server_pip_proxy }}"
+    pyproject_install_pip_no_proxy: "{{ syncplay_server_pip_no_proxy }}"
+
+- name: "present | Record installed Syncplay direct URL metadata after install"
+  ansible.builtin.command:
+    argv:
+      - "{{ _syncplay_server_venv_path }}/bin/python"
+      - -c
+      - >-
+        import importlib.metadata as m;
+        d = m.distribution("syncplay");
+        print(d.version, (d.read_text("direct_url.json") or "").strip())
+  register: __syncplay_server_after
+  changed_when: false
+  failed_when: false
+  check_mode: false
+
+- name: "present | Schedule a service restart when the Syncplay runtime changed"
+  when:
+    - not ansible_check_mode
+    - __syncplay_server_before.rc == 0
+    - __syncplay_server_after.rc == 0
+    - __syncplay_server_before.stdout != __syncplay_server_after.stdout
+  ansible.builtin.debug:
+    msg: "Syncplay runtime metadata changed; scheduling service restart."
+    verbosity: 1
+  changed_when: true
+  notify:
+    - "syncplay_server restart"
+
+- name: "present | Write the Syncplay secrets environment file"
+  when: _syncplay_server_has_secrets | ansible.builtin.bool
+  ansible.builtin.template:
+    src: etc/default/syncplay-server-secrets.j2
+    dest: "{{ _syncplay_server_env_file }}"
+    owner: root
+    group: root
+    mode: "0600"
+  no_log: true
+  diff: false
+  notify:
+    - "syncplay_server restart"
+
+- name: "present | Remove the Syncplay secrets environment file when unused"
+  when: not (_syncplay_server_has_secrets | ansible.builtin.bool)
+  ansible.builtin.file:
+    path: "{{ _syncplay_server_env_file }}"
+    state: absent
+  notify:
+    - "syncplay_server restart"
+
+- name: "present | Ensure the renewal hook parent directory exists"
+  when: syncplay_server_tls_renewal_hook_enabled | ansible.builtin.bool
+  ansible.builtin.file:
+    path: "{{ syncplay_server_tls_renewal_hook_path | ansible.builtin.dirname }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: "present | Install the standalone TLS renewal deploy hook"
+  when: syncplay_server_tls_renewal_hook_enabled | ansible.builtin.bool
+  ansible.builtin.template:
+    src: etc/letsencrypt/renewal-hooks/deploy/syncplay-server-restart.sh.j2
+    dest: "{{ syncplay_server_tls_renewal_hook_path }}"
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: "present | Remove a previously managed TLS renewal hook when disabled"
+  when: not (syncplay_server_tls_renewal_hook_enabled | ansible.builtin.bool)
+  block:
+    - name: "present | Inspect an existing renewal hook script"
+      ansible.builtin.slurp:
+        src: "{{ syncplay_server_tls_renewal_hook_path }}"
+      register: __syncplay_server_existing_hook
+      failed_when: false
+
+    - name: "present | Remove the role-managed renewal hook script"
+      when:
+        - __syncplay_server_existing_hook.content is defined
+        - _syncplay_server_managed_hook_marker in (__syncplay_server_existing_hook.content | ansible.builtin.b64decode)
+      ansible.builtin.file:
+        path: "{{ syncplay_server_tls_renewal_hook_path }}"
+        state: absent
+
+- name: "present | Render the Syncplay systemd service unit"
+  ansible.builtin.template:
+    src: etc/systemd/system/syncplay-server.service.j2
+    dest: "{{ _syncplay_server_unit_file }}"
+    owner: root
+    group: root
+    mode: "0644"
+  register: __syncplay_server_unit_rendered
+  notify:
+    - "syncplay_server restart"
+
+- name: "present | Reload systemd when the unit file changed"
+  when:
+    - __syncplay_server_unit_rendered is ansible.builtin.changed
+    - not ansible_check_mode
+  ansible.builtin.systemd_service:
+    daemon_reload: true
+
+- name: "present | Ensure the Syncplay systemd service matches desired state"
+  when: not ansible_check_mode
+  ansible.builtin.systemd_service:
+    name: "{{ syncplay_server_service_name }}.service"
+    enabled: "{{ syncplay_server_service_enabled | ansible.builtin.bool }}"
+    state: "{{ syncplay_server_service_state }}"

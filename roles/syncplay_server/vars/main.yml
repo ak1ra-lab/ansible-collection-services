@@ -1,0 +1,24 @@
+---
+# Internal derived paths and flags — callers should not override these.
+_syncplay_server_unit_file: "/etc/systemd/system/{{ syncplay_server_service_name }}.service"
+_syncplay_server_env_file: "/etc/default/{{ syncplay_server_service_name }}-secrets"
+_syncplay_server_venv_path: "{{ syncplay_server_venv_dir | ansible.builtin.regex_replace('/+$', '') }}"
+_syncplay_server_venv_parent_dir: "{{ _syncplay_server_venv_path | ansible.builtin.dirname }}"
+_syncplay_server_bin: "{{ _syncplay_server_venv_path }}/bin/syncplay-server"
+
+_syncplay_server_has_secrets: >-
+  {{
+    (syncplay_server_password | length > 0)
+    or (syncplay_server_salt | length > 0)
+  }}
+
+_syncplay_server_needs_state_dir: >-
+  {{
+    (syncplay_server_stats_enabled | ansible.builtin.bool)
+    or (syncplay_server_rooms_db_enabled | ansible.builtin.bool)
+  }}
+
+_syncplay_server_tls_renewal_lineage_normalized: >-
+  {{ syncplay_server_tls_renewal_lineage | ansible.builtin.regex_replace('/+$', '') }}
+
+_syncplay_server_managed_hook_marker: "Managed by ak1ra_lab.services.syncplay_server"

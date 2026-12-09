@@ -1,0 +1,217 @@
+---
+argument_specs:
+  main:
+    short_description: Deploy a hardened Syncplay server in a Python virtual environment
+    description:
+      - Install the Syncplay server runtime into a dedicated virtual environment via
+        C(ak1ra_lab.general.pyproject_install) using a direct release archive URL and
+        server-only Python dependencies (excluding upstream GUI/Qt dependencies).
+      - Manage a hardened systemd service running under C(DynamicUser=true) with
+        optional TLS certificate loading via C(LoadCredential=) and an optional
+        standalone certificate renewal deploy hook.
+    options:
+      syncplay_server_state:
+        description:
+          - C(present) installs the Syncplay virtual environment, systemd unit, and optional renewal hook.
+          - C(absent) stops and removes the service, unit file, secret environment file, managed hook, and virtual environment.
+        type: str
+        choices:
+          - present
+          - absent
+        default: present
+        required: false
+      syncplay_server_version:
+        description: Upstream Syncplay release version (without leading C(v)) used in the default archive URL.
+        type: str
+        default: "1.7.6"
+        required: false
+      syncplay_server_archive_url:
+        description:
+          - Direct archive or wheel URL passed to C(ak1ra_lab.general.pyproject_install).
+          - Defaults to the GitHub tag tarball for O(syncplay_server_version); supports optional C(#sha256=...) fragments.
+        type: str
+        default: "https://github.com/Syncplay/syncplay/archive/refs/tags/v{{ syncplay_server_version }}.tar.gz"
+        required: false
+      syncplay_server_python_dependencies:
+        description:
+          - Server-only Python packages installed into the virtual environment before Syncplay itself.
+          - Syncplay is installed with C(--no-deps) so upstream GUI dependencies are not pulled in.
+        type: list
+        elements: str
+        default:
+          - certifi
+          - pem
+          - twisted[tls]
+        required: false
+      syncplay_server_venv_dir:
+        description:
+          - Absolute path to the dedicated virtual environment on the managed host.
+          - Kept outside C(/var/lib/syncplay-server) so systemd C(StateDirectory=) stays isolated.
+        type: str
+        default: /opt/syncplay-server/venv
+        required: false
+      syncplay_server_venv_force:
+        description: Remove and rebuild the virtual environment when O(syncplay_server_state=present).
+        type: bool
+        default: false
+        required: false
+      syncplay_server_python_interpreter:
+        description: Python interpreter used to create the virtual environment.
+        type: str
+        default: >-
+          {{
+            ansible_python_interpreter
+            | default(ansible_facts.get('python', {}).get('executable', '/usr/bin/python3'))
+          }}
+        required: false
+      syncplay_server_pip_index_url:
+        description: Optional alternative package index URL forwarded to C(pyproject_install_pip_index_url).
+        type: str
+        default: ""
+        required: false
+      syncplay_server_pip_extra_index_urls:
+        description: Optional extra package index URLs forwarded to C(pyproject_install_pip_extra_index_urls).
+        type: list
+        elements: str
+        default: []
+        required: false
+      syncplay_server_pip_proxy:
+        description: Optional HTTP/HTTPS proxy URL forwarded to C(pyproject_install_pip_proxy).
+        type: str
+        default: ""
+        required: false
+      syncplay_server_pip_no_proxy:
+        description: Optional comma-separated C(no_proxy) list forwarded to C(pyproject_install_pip_no_proxy).
+        type: str
+        default: ""
+        required: false
+      syncplay_server_service_name:
+        description: Systemd service unit name without the C(.service) suffix.
+        type: str
+        default: syncplay-server
+        required: false
+      syncplay_server_service_enabled:
+        description: Whether the systemd service is enabled on boot.
+        type: bool
+        default: true
+        required: false
+      syncplay_server_service_state:
+        description: Desired systemd service state when O(syncplay_server_state=present).
+        type: str
+        choices:
+          - started
+          - stopped
+        default: started
+        required: false
+      syncplay_server_port:
+        description: TCP port on which Syncplay listens.
+        type: int
+        default: 8999
+        required: false
+      syncplay_server_password:
+        description: Optional server password written to a root-only C(0600) environment file.
+        type: str
+        default: ""
+        required: false
+      syncplay_server_salt:
+        description: Optional server salt written to the root-only C(0600) environment file.
+        type: str
+        default: ""
+        required: false
+      syncplay_server_isolate_rooms:
+        description: Pass C(--isolate-rooms) so rooms cannot see each other.
+        type: bool
+        default: false
+        required: false
+      syncplay_server_disable_ready:
+        description: Pass C(--disable-ready) to disable the readiness feature.
+        type: bool
+        default: false
+        required: false
+      syncplay_server_disable_chat:
+        description: Pass C(--disable-chat) to disable room chat.
+        type: bool
+        default: false
+        required: false
+      syncplay_server_stats_enabled:
+        description: Enable the SQLite server statistics database under C(/var/lib/<service>/stats.sqlite).
+        type: bool
+        default: false
+        required: false
+      syncplay_server_rooms_db_enabled:
+        description: Enable persistent rooms storage under C(/var/lib/<service>/rooms.db).
+        type: bool
+        default: false
+        required: false
+      syncplay_server_ipv4_only:
+        description: Pass C(--ipv4-only) to listen on IPv4 only.
+        type: bool
+        default: false
+        required: false
+      syncplay_server_ipv6_only:
+        description: Pass C(--ipv6-only) to listen on IPv6 only.
+        type: bool
+        default: false
+        required: false
+      syncplay_server_interface_ipv4:
+        description: Optional IPv4 address passed to C(--interface-ipv4).
+        type: str
+        default: ""
+        required: false
+      syncplay_server_interface_ipv6:
+        description: Optional IPv6 address passed to C(--interface-ipv6).
+        type: str
+        default: ""
+        required: false
+      syncplay_server_extra_args:
+        description: Additional command-line arguments appended to C(syncplay-server).
+        type: list
+        elements: str
+        default: []
+        required: false
+      syncplay_server_tls_enabled:
+        description: Enable TLS by loading C(cert.pem), C(privkey.pem), and C(chain.pem) via systemd C(LoadCredential=).
+        type: bool
+        default: false
+        required: false
+      syncplay_server_tls_dir:
+        description:
+          - Directory containing C(cert.pem), C(privkey.pem), and C(chain.pem).
+          - Used to derive default TLS file paths and the renewal hook lineage.
+        type: str
+        default: ""
+        required: false
+      syncplay_server_tls_cert_path:
+        description: Path to the leaf certificate PEM file (loaded as C(cert.pem) credential).
+        type: str
+        default: "{{ syncplay_server_tls_dir ~ '/cert.pem' if syncplay_server_tls_dir | length > 0 else '' }}"
+        required: false
+      syncplay_server_tls_key_path:
+        description: Path to the private key PEM file (loaded as C(privkey.pem) credential).
+        type: str
+        default: "{{ syncplay_server_tls_dir ~ '/privkey.pem' if syncplay_server_tls_dir | length > 0 else '' }}"
+        required: false
+      syncplay_server_tls_chain_path:
+        description: Path to the intermediate/cross-signed chain PEM file (loaded as C(chain.pem) credential).
+        type: str
+        default: "{{ syncplay_server_tls_dir ~ '/chain.pem' if syncplay_server_tls_dir | length > 0 else '' }}"
+        required: false
+      syncplay_server_tls_renewal_hook_enabled:
+        description:
+          - Install a standalone executable renewal deploy hook script that restarts the service when active so systemd
+            reloads C(LoadCredential=).
+        type: bool
+        default: false
+        required: false
+      syncplay_server_tls_renewal_hook_path:
+        description: Destination path for the standalone renewal deploy hook script.
+        type: str
+        default: /etc/letsencrypt/renewal-hooks/deploy/syncplay-server-restart.sh
+        required: false
+      syncplay_server_tls_renewal_lineage:
+        description:
+          - Expected C(RENEWED_LINEAGE) path checked by the renewal deploy hook.
+          - Leave empty to restart the service on any renewal event.
+        type: str
+        default: "{{ syncplay_server_tls_dir }}"
+        required: false

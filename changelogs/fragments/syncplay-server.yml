@@ -1,0 +1,6 @@
+---
+major_changes:
+  - Add the ``syncplay_server`` role to deploy a hardened Syncplay server in an
+    isolated Python virtual environment via
+    ``ak1ra_lab.general.pyproject_install`` with systemd ``LoadCredential=``
+    TLS support and an optional standalone certificate renewal deploy hook.
