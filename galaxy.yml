@@ -1,0 +1,68 @@
+---
+# See https://docs.ansible.com/ansible/latest/dev_guide/collections_galaxy_meta.html
+
+namespace: ak1ra_lab
+name: services
+version: 0.1.0
+readme: README.md
+authors:
+  - ak1ra <ak1ra.komj@gmail.com>
+description: Shared Ansible roles for self-hosted application services on Debian-family hosts.
+license:
+  - GPL-3.0-or-later
+tags:
+  - application
+  - automation
+  - debian
+  - linux
+  - services
+  - systemd
+dependencies:
+  ak1ra_lab.general: ">=0.5.0"
+repository: https://github.com/ak1ra-lab/ansible-collection-services
+documentation: https://ak1ra-lab.github.io/ansible-collection-services/
+homepage: https://github.com/ak1ra-lab/ansible-collection-services
+issues: https://github.com/ak1ra-lab/ansible-collection-services/issues
+
+# Keep local development state, generated artifacts and consumer inventory out
+# of the Galaxy artifact. `ansible-galaxy collection build` always excludes
+# galaxy.yml, .git and Python cache files.
+build_ignore:
+  - .agents
+  - .ansible
+  - .ansible-lint
+  - .aws
+  - .cache
+  - .codex
+  - .editorconfig
+  - .github
+  - .gitignore
+  - .molecule
+  - .mypy_cache
+  - .pre-commit-config.yaml
+  - .pytest_cache
+  - .ruff_cache
+  - .tox
+  - .venv
+  - .yamlfmt.yml
+  - AGENTS.md
+  - ansible.cfg
+  - changelogs/.plugin-cache.yaml
+  - collections
+  - config
+  - dist
+  - docs/docsite/_build
+  - docs/docsite/rst/collection_index.rst
+  - docs/docsite/rst/environment_variables.rst
+  - "docs/docsite/rst/*_filter.rst"
+  - "docs/docsite/rst/*_lookup.rst"
+  - "docs/docsite/rst/*_module.rst"
+  - "docs/docsite/rst/*_role.rst"
+  - importer_result.json
+  - justfile
+  - pyproject.toml
+  - ruff.toml
+  - site
+  - tests/output
+  - uv.lock
+  - "*.tar.gz"
