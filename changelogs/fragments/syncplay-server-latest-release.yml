@@ -5,3 +5,5 @@ minor_changes:
     the release metadata query, which authenticates with the controller's
     ``GITHUB_TOKEN`` environment variable when present. Setting
     ``syncplay_server_archive_url`` skips the query entirely.
+  - syncplay_server - install only ``twisted[tls]`` as a server dependency;
+    ``certifi`` and ``pem`` are imported by the Syncplay client alone.

@@ -19,10 +19,10 @@ syncplay_server_archive_url: ""
 
 # list[str]: server-only Python runtime dependencies installed into the venv
 #            before Syncplay itself (which is installed with --no-deps to avoid
-#            pulling in GUI/Qt packages from upstream setup.py)
+#            pulling in GUI/Qt packages from upstream setup.py). twisted[tls]
+#            is the only one the server imports: certifi and pem are used by
+#            syncplay/client.py alone, and zope.interface comes with Twisted.
 syncplay_server_python_dependencies:
-  - certifi
-  - pem
   - twisted[tls]
 
 # str: virtual environment path on the managed host (kept outside /var/lib/syncplay-server

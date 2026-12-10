@@ -9,8 +9,7 @@ virtual environment on Debian 12 or Debian 13, managed by systemd.
 
 The role installs Syncplay from an upstream release archive URL through
 `ak1ra_lab.general.pyproject_install` with `--no-deps` and server-only Python
-dependencies (`certifi`, `pem`, `twisted[tls]`) so GUI/Qt dependencies are
-never installed.
+dependencies (`twisted[tls]`) so GUI/Qt dependencies are never installed.
 
 By default the archive URL is built from the latest stable GitHub release,
 resolved at run time from `https://api.github.com/repos/<repo>/releases/latest`,
@@ -91,6 +90,12 @@ the collection documentation.
   `DynamicUser=true` without requiring `libnss-systemd` or copying keys into
   `/run`. Missing certificate files fail service startup instead of silently
   falling back to plaintext.
+- `twisted[tls]` is the only runtime dependency the server needs: `certifi` and
+  `pem` are imported by `syncplay/client.py` alone, and `zope.interface`
+  arrives with Twisted. Because Syncplay itself is installed with `--no-deps`,
+  a future upstream release that adds a server-side dependency needs
+  `syncplay_server_python_dependencies` updated — worth keeping in mind when
+  tracking the latest release.
 - `syncplay_server_state: absent` removes the unit, secret file, role-managed
   renewal hook, and virtual environment. It intentionally preserves persistent
   databases under `/var/lib/<service>`.

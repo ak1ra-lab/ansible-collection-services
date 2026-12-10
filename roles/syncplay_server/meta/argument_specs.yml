@@ -46,11 +46,11 @@ argument_specs:
         description:
           - Server-only Python packages installed into the virtual environment before Syncplay itself.
           - Syncplay is installed with C(--no-deps) so upstream GUI dependencies are not pulled in.
+          - C(twisted[tls]) is the only package the server imports.
+          - C(certifi) and C(pem) are used by C(syncplay/client.py) alone, and C(zope.interface) comes with Twisted.
         type: list
         elements: str
         default:
-          - certifi
-          - pem
           - twisted[tls]
         required: false
       syncplay_server_venv_dir:
