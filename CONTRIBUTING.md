@@ -32,6 +32,7 @@ just ansible-lint   # ansible-lint (production profile)
 just changelog-lint # antsibull-changelog fragment lint
 just docs-lint      # antsibull-docs lint-collection-docs
 just docs-build     # regenerate reference pages + sphinx-build -W
+just secret-scan    # scan full git history with trufflehog
 just tox-list       # list the tox-ansible sanity/unit matrix
 just tox sanity-py3.13-2.21
 ```
