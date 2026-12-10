@@ -8,6 +8,7 @@ Shared Ansible roles for self-hosted application services, published as the
 `ak1ra_lab.services` collection.
 
 Documentation: <https://ak1ra-lab.github.io/ansible-collection-services/>
+Release notes: [CHANGELOG.rst](CHANGELOG.rst)
 
 This collection focuses on reusable application-service roles (hardened systemd
 units, isolated runtimes, service configuration, and optional TLS hook
@@ -33,7 +34,7 @@ teardown notes.
   ansible-core 2.20 and 2.21 additionally support Python 3.12-3.14.
 - Managed nodes: systemd-based Debian 12 (target Python 3.11) and Debian 13
   (target Python 3.13). The roles use the managed node's `/usr/bin/python3`.
-- Collections: `ak1ra_lab.general >= 0.5.0` (resolved from [`galaxy.yml`](galaxy.yml)).
+- Collections: `ak1ra_lab.general >= 0.6.0` (resolved from [`galaxy.yml`](galaxy.yml)).
 
 ## Install
 

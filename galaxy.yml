@@ -18,7 +18,7 @@ tags:
   - services
   - systemd
 dependencies:
-  ak1ra_lab.general: ">=0.5.0"
+  ak1ra_lab.general: ">=0.6.0"
 repository: https://github.com/ak1ra-lab/ansible-collection-services
 documentation: https://ak1ra-lab.github.io/ansible-collection-services/
 homepage: https://github.com/ak1ra-lab/ansible-collection-services

@@ -31,7 +31,7 @@ def test_galaxy_metadata() -> None:
     # do not duplicate the current release number here.
     assert re.fullmatch(r"\d+\.\d+\.\d+", galaxy["version"])
     assert galaxy["license"] == ["GPL-3.0-or-later"]
-    assert "ak1ra_lab.general" in galaxy["dependencies"]
+    assert galaxy["dependencies"] == {"ak1ra_lab.general": ">=0.6.0"}
     assert "build_ignore" in galaxy
     assert "manifest" not in galaxy
 

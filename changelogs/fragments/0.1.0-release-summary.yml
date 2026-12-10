@@ -1,0 +1,10 @@
+---
+release_summary: |
+  Initial Galaxy release of the ``ak1ra_lab.services`` collection for
+  self-hosted application services on Debian-family hosts. It ships the
+  ``syncplay_server`` role with systemd ``LoadCredential=`` TLS support,
+  runtime latest-release resolution, an optional standalone renewal deploy
+  hook, and full Molecule coverage.
+
+  The collection requires ``ansible-core >= 2.19.0`` and
+  ``ak1ra_lab.general >= 0.6.0``.

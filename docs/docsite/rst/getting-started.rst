@@ -21,7 +21,7 @@ Install into the project-local collections path:
 
    ansible-galaxy collection install -r requirements.yml -p ./.ansible/collections
 
-Galaxy resolves ``ak1ra_lab.general >= 0.5.0`` from ``galaxy.yml``
+Galaxy resolves ``ak1ra_lab.general >= 0.6.0`` from ``galaxy.yml``
 automatically.
 
 For local development, ``just collections-install-local`` installs this
@@ -38,7 +38,7 @@ Requirements
 - Controller Python ``>= 3.11``; tested with 3.11, 3.12, and 3.13.
 - Managed nodes: systemd-based Debian 12 (target Python 3.11) and Debian 13
   (target Python 3.13).
-- Collections: ``ak1ra_lab.general >= 0.5.0``.
+- Collections: ``ak1ra_lab.general >= 0.6.0``.
 
 Next steps
 ----------

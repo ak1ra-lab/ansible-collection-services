@@ -56,8 +56,8 @@ hook, and virtual environment:
 ## Requirements
 
 - Managed nodes: systemd-based Debian 12 or Debian 13.
-- Collection dependency: `ak1ra_lab.general` with `pyproject_install` URL
-  source support (`pyproject_install_source: url`).
+- Collection dependency: `ak1ra_lab.general >= 0.6.0` (for `pyproject_install`
+  URL source and teardown support).
 - Managed nodes need outbound access to github.com, plus api.github.com unless
   `syncplay_server_version` or `syncplay_server_archive_url` is set.
 - When `syncplay_server_tls_enabled` is `true`, `cert.pem`, `privkey.pem`, and
