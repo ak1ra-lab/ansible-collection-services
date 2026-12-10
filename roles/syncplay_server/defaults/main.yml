@@ -2,13 +2,20 @@
 # str: desired state of the Syncplay server deployment ("present" | "absent")
 syncplay_server_state: present
 
-# str: upstream Syncplay release version (without leading "v") used to build
-#      the default GitHub release tarball URL
-syncplay_server_version: "1.7.6"
+# str: upstream Syncplay release version (without leading "v"). Leave empty to
+#      resolve the latest stable GitHub release at run time; set it to pin.
+syncplay_server_version: ""
+
+# str: GitHub repository queried for release metadata when the version is not
+#      pinned. The query authenticates with the controller's GITHUB_TOKEN
+#      environment variable when present (rate limits); there is no variable.
+syncplay_server_repo: Syncplay/syncplay
 
 # str: direct archive or wheel URL passed to ak1ra_lab.general.pyproject_install.
-#      Override to use a mirror, local file:// archive, or pinned #sha256= fragment.
-syncplay_server_archive_url: "https://github.com/Syncplay/syncplay/archive/refs/tags/v{{ syncplay_server_version }}.tar.gz"
+#      Leave empty to build the GitHub tag archive URL from the resolved version;
+#      override to use a mirror, local file:// archive, or pinned #sha256=
+#      fragment, in which case no GitHub API query runs.
+syncplay_server_archive_url: ""
 
 # list[str]: server-only Python runtime dependencies installed into the venv
 #            before Syncplay itself (which is installed with --no-deps to avoid

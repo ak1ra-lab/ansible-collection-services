@@ -20,7 +20,7 @@
     pyproject_install_state: present
     pyproject_install_source: url
     pyproject_install_package_name: syncplay
-    pyproject_install_url: "{{ syncplay_server_archive_url }}"
+    pyproject_install_url: "{{ _syncplay_server_archive_url }}"
     pyproject_install_additional_packages: "{{ syncplay_server_python_dependencies }}"
     pyproject_install_no_deps: true
     pyproject_install_venv_dir: "{{ syncplay_server_venv_dir }}"

@@ -36,6 +36,13 @@
     fail_msg: "syncplay_server_tls_renewal_hook_path must be an absolute file path."
     quiet: true
 
+- name: "Resolve the Syncplay version"
+  when:
+    - syncplay_server_state == 'present'
+    - syncplay_server_version | length == 0
+    - syncplay_server_archive_url | length == 0
+  ansible.builtin.include_tasks: resolve_version.yml
+
 - name: "Deploy Syncplay server"
   when: syncplay_server_state == 'present'
   ansible.builtin.include_tasks: present.yml

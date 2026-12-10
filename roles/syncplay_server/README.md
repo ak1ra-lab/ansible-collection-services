@@ -7,12 +7,18 @@
 Deploy a hardened [Syncplay](https://syncplay.pl/) server in a dedicated Python
 virtual environment on Debian 12 or Debian 13, managed by systemd.
 
-The role installs Syncplay from an upstream release archive URL (defaulting to
-`v1.7.6`, which includes multi-certificate `chain.pem` support for Let's
-Encrypt Generation Y chains and `pyOpenSSL >= 26.2.0` compatibility) through
+The role installs Syncplay from an upstream release archive URL through
 `ak1ra_lab.general.pyproject_install` with `--no-deps` and server-only Python
 dependencies (`certifi`, `pem`, `twisted[tls]`) so GUI/Qt dependencies are
 never installed.
+
+By default the archive URL is built from the latest stable GitHub release,
+resolved at run time from `https://api.github.com/repos/<repo>/releases/latest`,
+which excludes drafts and prereleases such as `v1.7.4-Beta1`. Pin
+`syncplay_server_version` to freeze a release, or set
+`syncplay_server_archive_url` to install from a mirror, a `file://` archive or a
+`#sha256=`-pinned URL, in which case no GitHub API query runs. Export
+`GITHUB_TOKEN` on the controller to raise the API rate limit.
 
 Certificate issuance stays outside this role: supply existing TLS paths (for
 example from `ak1ra_lab.certificate.certbot`) and optionally enable the
@@ -53,6 +59,8 @@ hook, and virtual environment:
 - Managed nodes: systemd-based Debian 12 or Debian 13.
 - Collection dependency: `ak1ra_lab.general` with `pyproject_install` URL
   source support (`pyproject_install_source: url`).
+- Managed nodes need outbound access to github.com, plus api.github.com unless
+  `syncplay_server_version` or `syncplay_server_archive_url` is set.
 - When `syncplay_server_tls_enabled` is `true`, `cert.pem`, `privkey.pem`, and
   `chain.pem` must already exist at the configured paths before starting the
   service.

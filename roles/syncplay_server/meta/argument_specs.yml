@@ -21,16 +21,26 @@ argument_specs:
         default: present
         required: false
       syncplay_server_version:
-        description: Upstream Syncplay release version (without leading C(v)) used in the default archive URL.
+        description:
+          - Upstream Syncplay release version without the leading C(v).
+          - Leave empty to resolve the latest stable GitHub release at run time; set it to pin a release.
         type: str
-        default: "1.7.6"
+        default: ""
+        required: false
+      syncplay_server_repo:
+        description:
+          - GitHub repository queried for release metadata when O(syncplay_server_version) is empty.
+          - The query authenticates with the controller's C(GITHUB_TOKEN) environment variable when present; there is no variable.
+        type: str
+        default: Syncplay/syncplay
         required: false
       syncplay_server_archive_url:
         description:
           - Direct archive or wheel URL passed to C(ak1ra_lab.general.pyproject_install).
-          - Defaults to the GitHub tag tarball for O(syncplay_server_version); supports optional C(#sha256=...) fragments.
+          - Leave empty to build the GitHub tag tarball for the resolved version; supports optional C(#sha256=...) fragments.
+          - When set, no GitHub API query runs, so mirrors and offline archives need no access to api.github.com.
         type: str
-        default: "https://github.com/Syncplay/syncplay/archive/refs/tags/v{{ syncplay_server_version }}.tar.gz"
+        default: ""
         required: false
       syncplay_server_python_dependencies:
         description:

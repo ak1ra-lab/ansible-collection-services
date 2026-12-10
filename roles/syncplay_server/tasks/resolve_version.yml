@@ -1,0 +1,32 @@
+---
+# Resolve the latest stable Syncplay release from the GitHub releases API.
+#
+# /releases/latest is GitHub's most recent non-draft, non-prerelease release, so
+# Beta tags such as v1.7.4-Beta1 are skipped without extra filtering.
+#
+# The query runs on the managed host, which already needs GitHub egress for the
+# source archive, and in check mode, so check runs report the same version as a
+# real run. It is skipped entirely when syncplay_server_version is pinned or
+# syncplay_server_archive_url is set (mirror, file:// archive, pinned checksum).
+
+- name: "resolve | Query the latest stable Syncplay release"
+  ansible.builtin.uri:
+    url: "https://api.github.com/repos/{{ syncplay_server_repo }}/releases/latest"
+    headers: "{{ _syncplay_server_github_headers }}"
+    return_content: true
+  register: __syncplay_server_release
+  check_mode: false
+
+- name: "resolve | Ensure the latest release exposes a tag"
+  ansible.builtin.assert:
+    that:
+      - (__syncplay_server_release.json.tag_name | default('')) | length > 0
+    fail_msg: >-
+      The latest release of {{ syncplay_server_repo }} did not expose a tag_name.
+      Pin syncplay_server_version or set syncplay_server_archive_url instead.
+    quiet: true
+
+- name: "resolve | Record the resolved Syncplay version"
+  ansible.builtin.set_fact:
+    _syncplay_server_resolved_version: >-
+      {{ __syncplay_server_release.json.tag_name | ansible.builtin.regex_replace('^v', '') }}

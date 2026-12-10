@@ -22,3 +22,31 @@ _syncplay_server_tls_renewal_lineage_normalized: >-
   {{ syncplay_server_tls_renewal_lineage | ansible.builtin.regex_replace('/+$', '') }}
 
 _syncplay_server_managed_hook_marker: "Managed by ak1ra_lab.services.syncplay_server"
+
+# Pinned syncplay_server_version, or the latest stable release tag recorded by
+# tasks/resolve_version.yml when the version is left empty.
+_syncplay_server_resolved_version: "{{ syncplay_server_version }}"
+
+_syncplay_server_archive_url: >-
+  {{
+    syncplay_server_archive_url
+    if syncplay_server_archive_url | length > 0
+    else 'https://github.com/' ~ syncplay_server_repo
+         ~ '/archive/refs/tags/v' ~ _syncplay_server_resolved_version ~ '.tar.gz'
+  }}
+
+# GitHub releases API headers. The token comes from the controller environment,
+# like ak1ra_lab.network.mihomo_install, so there is no variable to leak.
+_syncplay_server_github_token: "{{ lookup('ansible.builtin.env', 'GITHUB_TOKEN', default='') }}"
+_syncplay_server_github_headers: >-
+  {{
+    {
+      'Accept': 'application/vnd.github+json',
+      'X-GitHub-Api-Version': '2026-03-10',
+    }
+    | combine(
+        {'Authorization': 'Bearer ' ~ _syncplay_server_github_token}
+        if _syncplay_server_github_token | length > 0
+        else {}
+      )
+  }}
